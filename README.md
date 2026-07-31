@@ -10,10 +10,22 @@ Contents of this zip:
 General flow:
 1. Connect both machines via RJ45 (or direct link of your choice)
 2. Run the matching script on BOTH machines AT THE SAME TIME
-3. Each side broadcasts a magic handshake, discovers the other's IP,
-   sets up an SMB share, and mounts the peer's share
-4. You will be prompted once for username (and password on Linux/Windows)
-   for the mount step - this cannot be automated safely
+3. Each script asks you a menu:
+     1) Establish connection
+     2) Destroy / cleanup previous setup
+4. Choosing "1" auto-cleans any leftover state from a previous run first
+   (unmounts, removes old share, restores SMB signing defaults), THEN
+   discovers the peer and sets up sharing. This means it's safe to just
+   always pick "1" even if you're not sure what state things are in -
+   it won't stack broken configs on top of each other.
+5. Choosing "2" only cleans up and exits - use this when you're done for
+   the session and want to fully revert the changes.
+6. You will be prompted once for username (and password on Linux/Windows)
+   for the mount step - this cannot be automated safely.
+
+IMPORTANT: always run option 2 (destroy) on both machines when you're
+done, especially on Windows - the C:\ share stays exposed to ANY device
+that can reach the machine (not just your direct link) until removed.
 
 
 =====================================
@@ -92,3 +104,16 @@ NOTES / TROUBLESHOOTING
 - nc (netcat) must be present on macOS/Linux for setup-mac.sh /
   biglink.sh bash section to work. It ships by default on macOS
   and most Linux desktop distros (confirm with: which nc).
+
+WHAT PERSISTS IF YOU NEVER RUN CLEANUP:
+- macOS: SMB File Sharing stays enabled on $HOME, reachable from
+  ANY network you connect to afterward, not just this direct link.
+- Windows: the "biglink" share on C:\ (Everyone, full access) stays
+  active, and SMB signing/encryption stays disabled machine-wide,
+  until you run option 2 or the cleanup commands manually.
+- Both: a mapped drive (Z: on Windows, /Volumes/biglink or /mnt/biglink
+  on macOS/Linux) will just show as disconnected/unavailable next time
+  if the peer isn't there - annoying but not dangerous by itself.
+
+Bottom line: always run option "2) Destroy" on both machines at the
+end of a session.
